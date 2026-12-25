@@ -1,0 +1,8 @@
+{
+  "name": "Sổ Dự Án",
+  "description": "Ứng dụng cá nhân chạy cục bộ giúp quản lý dự án, đầu việc, bảng Kanban, lịch trình, bấm giờ tập trung và ghi chú.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

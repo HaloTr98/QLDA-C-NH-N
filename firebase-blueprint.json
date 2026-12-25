@@ -1,0 +1,299 @@
+{
+  "entities": {
+    "MediaJob": {
+      "title": "MediaJob",
+      "description": "A media production project record (Video/Photo/Event) with client contact, schedule dates, financials, debt, costs, profit, and production notes.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the workspace owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Project or brand name (Tên Dự Án/Nhãn Hàng)."
+        },
+        "client": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Client or agency contact name (Liên Hệ)."
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["Video", "Photo", "Video & Photo", "Khác"],
+          "description": "Production type (Loại Hình)."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Báo giá",
+            "Pre-production",
+            "Onset",
+            "Post-production",
+            "Hoàn thành",
+            "Đã thanh toán",
+            "Hủy"
+          ],
+          "description": "Current workflow and payment status (Tình Trạng)."
+        },
+        "createdDate": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Original creation date string (YYYY-MM-DD or empty)."
+        },
+        "quoteDate": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Quote confirmation date (Ngày Chốt Giá, YYYY-MM-DD or empty)."
+        },
+        "onsetDate": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Shoot / onset date (Ngày Onset, YYYY-MM-DD or empty)."
+        },
+        "deadline": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Delivery deadline date (YYYY-MM-DD or empty)."
+        },
+        "quoteAmount": {
+          "type": "number",
+          "description": "Total quoted price in VND (Tổng Báo Giá)."
+        },
+        "depositAmount": {
+          "type": "number",
+          "description": "Deposit received in VND (Cọc)."
+        },
+        "debtAmount": {
+          "type": "number",
+          "description": "Outstanding balance owed in VND (Công nợ)."
+        },
+        "costAmount": {
+          "type": "number",
+          "description": "Outsource and equipment costs in VND (Chi Phí)."
+        },
+        "profitAmount": {
+          "type": "number",
+          "description": "Net profit in VND (Lợi Nhuận)."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Production, outsource, and equipment breakdown notes (Ghi Chú)."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Deterministic row order index."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when document was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "client",
+        "mediaType",
+        "status",
+        "createdDate",
+        "quoteDate",
+        "onsetDate",
+        "deadline",
+        "quoteAmount",
+        "depositAmount",
+        "debtAmount",
+        "costAmount",
+        "profitAmount",
+        "notes",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SyncMeta": {
+      "title": "SyncMeta",
+      "description": "Sentinel metadata document tracking initial CSV cloud synchronization state per user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "csvImported": {
+          "type": "boolean"
+        },
+        "totalImported": {
+          "type": "number"
+        },
+        "sourceFile": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "csvImported",
+        "totalImported",
+        "sourceFile",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductionNote": {
+      "title": "ProductionNote",
+      "description": "Personal production notebook entry (call sheet, gear list, outsource rates, or job notes).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "jobId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "jobId",
+        "title",
+        "content",
+        "pinned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JobExpense": {
+      "title": "JobExpense",
+      "description": "Itemized production cost linked to a media job and partner/vendor (Outsource, Equipment, Cashback, Other) with payable settlement tracking.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the workspace owner."
+        },
+        "jobId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent MediaJob document ID."
+        },
+        "partnerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Partner, freelancer, equipment vendor, or cashback recipient name."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Outsource", "Thiết bị", "Cashback", "Khác"],
+          "description": "Expense category."
+        },
+        "roleNote": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Short description of role, gear rented, or cashback note."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Expense amount in VND."
+        },
+        "paid": {
+          "type": "boolean",
+          "description": "Whether the partner has been paid."
+        },
+        "paidDate": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Settlement date (YYYY-MM-DD or empty)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "jobId",
+        "partnerName",
+        "category",
+        "roleNote",
+        "amount",
+        "paid",
+        "paidDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/mediaJobs/{jobId}": {
+      "schema": { "$ref": "#/entities/MediaJob" },
+      "description": "Private collection of Media CRM projects owned by a single user."
+    },
+    "/users/{userId}/meta/{metaId}": {
+      "schema": { "$ref": "#/entities/SyncMeta" },
+      "description": "Private synchronization sentinel documents owned by a single user."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/ProductionNote" },
+      "description": "Private production notes and checklists owned by a single user."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/JobExpense" },
+      "description": "Private collection of itemized project costs and partner payables owned by a single user."
+    }
+  }
+}

@@ -1,0 +1,308 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable Security Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMediaType(val) {
+      return val is string && (
+        val == 'Video' ||
+        val == 'Photo' ||
+        val == 'Video & Photo' ||
+        val == 'Khác'
+      );
+    }
+
+    function isValidJobStatus(val) {
+      return val is string && (
+        val == 'Báo giá' ||
+        val == 'Pre-production' ||
+        val == 'Onset' ||
+        val == 'Post-production' ||
+        val == 'Hoàn thành' ||
+        val == 'Đã thanh toán' ||
+        val == 'Hủy'
+      );
+    }
+
+    function isValidExpenseCategory(val) {
+      return val is string && (
+        val == 'Outsource' ||
+        val == 'Thiết bị' ||
+        val == 'Cashback' ||
+        val == 'Khác'
+      );
+    }
+
+    function isBoundedMoney(val) {
+      return val is number && val >= 0 && val <= 10000000000;
+    }
+
+    function isBoundedProfit(val) {
+      return val is number && val >= -10000000000 && val <= 10000000000;
+    }
+
+    // 3. Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    function isValidMediaJob(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'client', 'mediaType', 'status',
+          'createdDate', 'quoteDate', 'onsetDate', 'deadline',
+          'quoteAmount', 'depositAmount', 'debtAmount', 'costAmount', 'profitAmount',
+          'notes', 'sortOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'client', 'mediaType', 'status',
+          'createdDate', 'quoteDate', 'onsetDate', 'deadline',
+          'quoteAmount', 'depositAmount', 'debtAmount', 'costAmount', 'profitAmount',
+          'notes', 'sortOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+        data.client is string && data.client.size() <= 120 &&
+        isValidMediaType(data.mediaType) &&
+        isValidJobStatus(data.status) &&
+        data.createdDate is string && data.createdDate.size() <= 32 &&
+        data.quoteDate is string && data.quoteDate.size() <= 32 &&
+        data.onsetDate is string && data.onsetDate.size() <= 32 &&
+        data.deadline is string && data.deadline.size() <= 32 &&
+        isBoundedMoney(data.quoteAmount) &&
+        isBoundedMoney(data.depositAmount) &&
+        isBoundedMoney(data.debtAmount) &&
+        isBoundedMoney(data.costAmount) &&
+        isBoundedProfit(data.profitAmount) &&
+        data.notes is string && data.notes.size() <= 2000 &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 100000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSyncMeta(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'csvImported', 'totalImported', 'sourceFile', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'csvImported', 'totalImported', 'sourceFile', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.csvImported is bool &&
+        data.totalImported is number && data.totalImported >= 0 && data.totalImported <= 10000 &&
+        data.sourceFile is string && data.sourceFile.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProductionNote(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'jobId', 'title', 'content', 'pinned', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'jobId', 'title', 'content', 'pinned', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.jobId is string && data.jobId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.content is string && data.content.size() <= 10000 &&
+        data.pinned is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidJobExpense(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'jobId', 'partnerName', 'category', 'roleNote',
+          'amount', 'paid', 'paidDate', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'jobId', 'partnerName', 'category', 'roleNote',
+          'amount', 'paid', 'paidDate', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.jobId) &&
+        data.partnerName is string && data.partnerName.size() >= 1 && data.partnerName.size() <= 120 &&
+        isValidExpenseCategory(data.category) &&
+        data.roleNote is string && data.roleNote.size() <= 200 &&
+        isBoundedMoney(data.amount) &&
+        data.paid is bool &&
+        data.paidDate is string && data.paidDate.size() <= 32 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /users/{userId}/mediaJobs/{jobId} {
+      allow get: if isVerifiedOwner(userId) &&
+        isValidId(jobId) &&
+        (resource == null || existing().ownerId == request.auth.uid);
+
+      allow list: if isVerifiedOwner(userId) &&
+        resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(jobId) &&
+        isValidMediaJob(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(jobId) &&
+        isValidMediaJob(incoming(), userId) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action 1: Update job status & payment settlement
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'depositAmount', 'debtAmount', 'profitAmount', 'updatedAt'
+          ]) ||
+          // Action 2: Full edit of job details, schedule, financials, and notes
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'client', 'mediaType', 'status',
+            'createdDate', 'quoteDate', 'onsetDate', 'deadline',
+            'quoteAmount', 'depositAmount', 'debtAmount', 'costAmount', 'profitAmount',
+            'notes', 'sortOrder', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedOwner(userId) &&
+        isValidId(jobId) &&
+        existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/meta/{metaId} {
+      allow get: if isVerifiedOwner(userId) &&
+        isValidId(metaId) &&
+        (resource == null || existing().ownerId == request.auth.uid);
+
+      allow list: if isVerifiedOwner(userId) &&
+        resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(metaId) &&
+        isValidSyncMeta(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(metaId) &&
+        isValidSyncMeta(incoming(), userId) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'csvImported', 'totalImported', 'sourceFile', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedOwner(userId) &&
+        isValidId(metaId) &&
+        existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/notes/{noteId} {
+      allow get: if isVerifiedOwner(userId) &&
+        isValidId(noteId) &&
+        (resource == null || existing().ownerId == request.auth.uid);
+
+      allow list: if isVerifiedOwner(userId) &&
+        resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(noteId) &&
+        isValidProductionNote(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(noteId) &&
+        isValidProductionNote(incoming(), userId) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action 1: Toggle pin
+          incoming().diff(existing()).affectedKeys().hasOnly(['pinned', 'updatedAt']) ||
+          // Action 2: Edit note content, title, or linked job
+          incoming().diff(existing()).affectedKeys().hasOnly(['jobId', 'title', 'content', 'pinned', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedOwner(userId) &&
+        isValidId(noteId) &&
+        existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/expenses/{expenseId} {
+      allow get: if isVerifiedOwner(userId) &&
+        isValidId(expenseId) &&
+        (resource == null || existing().ownerId == request.auth.uid);
+
+      allow list: if isVerifiedOwner(userId) &&
+        resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(expenseId) &&
+        isValidJobExpense(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/users/$(userId)/mediaJobs/$(incoming().jobId));
+
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(expenseId) &&
+        isValidJobExpense(incoming(), userId) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().jobId == existing().jobId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action 1: Toggle partner payment settlement status
+          incoming().diff(existing()).affectedKeys().hasOnly(['paid', 'paidDate', 'updatedAt']) ||
+          // Action 2: Full edit of expense details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'partnerName', 'category', 'roleNote', 'amount', 'paid', 'paidDate', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedOwner(userId) &&
+        isValidId(expenseId) &&
+        existing().ownerId == request.auth.uid;
+    }
+  }
+}
